@@ -74,7 +74,897 @@
         .radar-container { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; opacity: 0; transition: opacity 0.5s; z-index: 0; position: absolute; width: 100%; }
         .radar-container.visible { opacity: 1; }
         .radar { width: 80px; height: 80px; border-radius: 50%; background: var(--tinder-rosa); position: relative; display: flex; justify-content: center; align-items: center; margin-bottom: 20px; }
+        .radar::befo<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Match X - La Fiesta</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root { 
+            --tinder-rosa: #ec4899; --tinder-naranja: #f43f5e; --tinder-verde: #10b981; --tinder-rojo: #ef4444; --tinder-oro: #fbbf24;
+            --fondo: #050505; --caja: #111111; --texto: #ffffff; 
+        }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--fondo); color: var(--texto); margin: 0; padding: 0; overflow: hidden; display: flex; justify-content: center; align-items: center; height: 100dvh; touch-action: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+        
+        .pantalla { display: none; width: 100%; max-width: 420px; height: 100dvh; flex-direction: column; position: relative; background: var(--fondo); }
+        .pantalla.active { display: flex; }
+
+        /* Navbar Premium */
+        .navbar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 15px 20px; z-index: 10; }
+        .nav-izq { display: flex; justify-content: flex-start; }
+        .nav-der { display: flex; justify-content: flex-end; }
+        .logo-nav { font-size: 24px; font-weight: 900; background: linear-gradient(45deg, var(--tinder-rosa), var(--tinder-naranja)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -1px; text-align: center; }
+        
+        /* Animación del Fueguito Inbox */
+        .btn-fuego { background: transparent; border: none; cursor: pointer; font-size: 26px; filter: grayscale(100%); opacity: 0.5; transition: 0.3s; padding: 5px; }
+        .btn-fuego.activo { filter: grayscale(0%); opacity: 1; animation: latido-fuego 1.5s infinite; }
+        @keyframes latido-fuego { 
+            0% { transform: scale(1) rotate(0deg); filter: drop-shadow(0 0 2px #ff4500); } 
+            50% { transform: scale(1.2) rotate(10deg); filter: drop-shadow(0 0 12px #ff0000); } 
+            100% { transform: scale(1) rotate(0deg); filter: drop-shadow(0 0 2px #ff4500); } 
+        }
+
+        .contenido-centrado { flex: 1; padding: 30px; display: flex; flex-direction: column; justify-content: center; z-index: 2; overflow-y: auto; }
+        .titulo-seccion { font-size: 32px; margin-bottom: 10px; font-weight: 800; text-align: center; }
+        .subtitulo { color: #888; font-size: 15px; margin-bottom: 40px; text-align: center; line-height: 1.5; }
+        
+        .input-box { position: relative; margin-bottom: 20px; }
+        .input-box input, .input-box select { width: 100%; padding: 20px 20px 20px 50px; background: #1a1a1a; border: 2px solid #222; color: white; border-radius: 20px; font-size: 16px; font-weight: 600; box-sizing: border-box; transition: 0.3s; outline: none; appearance: none; }
+        .input-box input:focus, .input-box select:focus { border-color: var(--tinder-rosa); background: #000; box-shadow: 0 0 20px rgba(236, 72, 153, 0.2); }
+        .input-box span { position: absolute; left: 20px; top: 20px; color: #888; font-size: 18px; font-weight: bold; }
+        
+        .btn-principal { background: linear-gradient(45deg, var(--tinder-rosa), var(--tinder-naranja)); color: white; border: none; padding: 20px; border-radius: 30px; font-size: 16px; font-weight: 800; cursor: pointer; text-transform: uppercase; letter-spacing: 1px; width: 100%; box-shadow: 0 10px 20px rgba(236, 72, 153, 0.3); transition: 0.2s; margin-top: 10px; }
+        .btn-principal:active { transform: scale(0.95); }
+
+        /* Contenedor del Swipe */
+        .swipe-container { flex: 1; position: relative; display: flex; justify-content: center; align-items: center; padding: 10px; perspective: 1000px; }
+        
+        .tarjeta-wrapper { position: absolute; width: calc(100% - 30px); height: calc(100% - 20px); max-height: 600px; border-radius: 25px; box-shadow: 0 20px 40px rgba(0,0,0,0.9); overflow: hidden; will-change: transform; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; background: #222; }
+        
+        #tarjeta-1 { z-index: 2; cursor: grab; }
+        #tarjeta-2 { z-index: 1; transform: scale(0.95) translateY(15px); opacity: 0; transition: transform 0.3s ease, opacity 0.3s ease; }
+        
+        .foto-perfil { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; background: #1a1a1a; }
+
+        /* Efecto Sombra (Vignette) para leer bien el nombre */
+        .info-perfil { position: absolute; bottom: 0; left: 0; width: 100%; padding: 80px 20px 25px 20px; background: linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.5) 60%, transparent 100%); box-sizing: border-box; text-align: left; z-index: 2; }
+        .info-perfil h2 { margin: 0; font-size: 30px; font-weight: 800; display: flex; align-items: center; gap: 10px; text-shadow: 0 2px 5px rgba(0,0,0,0.8); letter-spacing: -1px; word-break: break-all; }
+        
+        /* Puntos de Estado */
+        .dot-online { width: 12px; height: 12px; background: var(--tinder-verde); border-radius: 50%; box-shadow: 0 0 10px var(--tinder-verde); display: inline-block; animation: pulso-online 2s infinite; }
+        .dot-offline { width: 12px; height: 12px; background: #666; border-radius: 50%; display: inline-block; }
+        @keyframes pulso-online { 0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); } 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); } }
+        
+        .info-perfil p { margin: 5px 0 0 0; color: #ccc; font-size: 15px; display: flex; align-items: center; gap: 6px; font-weight: 600; text-shadow: 0 2px 5px rgba(0,0,0,0.8); }
+
+        /* Sellos Personalizados (BARRO / NEXT / SÚPER BARRO) */
+        .sello { position: absolute; top: 50px; padding: 8px 25px; border: 5px solid; border-radius: 12px; font-size: 40px; font-weight: 900; opacity: 0; text-transform: uppercase; z-index: 10; letter-spacing: 2px; }
+        .sello.barro { right: 30px; color: var(--tinder-verde); border-color: var(--tinder-verde); transform: rotate(15deg); text-shadow: 0 0 10px rgba(16, 185, 129, 0.4); box-shadow: inset 0 0 10px rgba(16, 185, 129, 0.4), 0 0 10px rgba(16, 185, 129, 0.4); }
+        .sello.next { left: 30px; color: var(--tinder-rojo); border-color: var(--tinder-rojo); transform: rotate(-15deg); text-shadow: 0 0 10px rgba(239, 68, 68, 0.4); box-shadow: inset 0 0 10px rgba(239, 68, 68, 0.4), 0 0 10px rgba(239, 68, 68, 0.4); }
+        .sello.super { bottom: 150px; left: 50%; transform: translateX(-50%) rotate(-5deg); color: var(--tinder-oro); border-color: var(--tinder-oro); text-shadow: 0 0 15px rgba(251, 191, 36, 0.6); box-shadow: inset 0 0 15px rgba(251, 191, 36, 0.5), 0 0 15px rgba(251, 191, 36, 0.5); }
+
+        /* Radar Animado */
+        .radar-container { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; opacity: 0; transition: opacity 0.5s; z-index: 0; position: absolute; width: 100%; }
+        .radar-container.visible { opacity: 1; }
+        .radar { width: 80px; height: 80px; border-radius: 50%; background: var(--tinder-rosa); position: relative; display: flex; justify-content: center; align-items: center; margin-bottom: 20px; }
         .radar::before, .radar::after { content: ''; position: absolute; width: 100%; height: 100%; border-radius: 50%; border: 2px solid var(--tinder-rosa); animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite; }
+        .radar::after { animation-delay: 1s; }
+        @keyframes ping { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(3); opacity: 0; } }
+
+        /* Botonera Flotante */
+        .controles { padding: 15px; display: flex; justify-content: space-evenly; align-items: center; padding-bottom: 30px; z-index: 10; }
+        .btn-control { width: 70px; height: 70px; border-radius: 50%; border: none; font-size: 28px; display: flex; justify-content: center; align-items: center; cursor: pointer; background: #111; box-shadow: 0 5px 15px rgba(0,0,0,0.5); transition: 0.1s; }
+        .btn-rechazo { color: var(--tinder-rojo); border: 1px solid #333; }
+        .btn-corazon { color: var(--tinder-verde); border: 1px solid #333; }
+        .btn-star { width: 55px; height: 55px; font-size: 24px; color: var(--tinder-oro); border: 1px solid #333; }
+        .btn-control:active { transform: scale(0.85); }
+
+        /* Bandeja de Matches */
+        #lista-matches { flex: 1; overflow-y: auto; padding: 10px 20px; }
+        .match-item { display: flex; justify-content: space-between; align-items: center; background: #1a1a1a; padding: 15px 20px; border-radius: 20px; margin-bottom: 12px; transition: 0.2s; border: 1px solid #222; position: relative; overflow: hidden; }
+        .match-item.super-match { border-color: var(--tinder-oro); background: linear-gradient(45deg, #1a1a1a, #2a2000); }
+        .match-avatar { width: 55px; height: 55px; border-radius: 50%; object-fit: cover; background: #333; margin-right: 15px; border: 2px solid var(--tinder-rosa); }
+        .match-item.super-match .match-avatar { border-color: var(--tinder-oro); }
+        .match-info { flex: 1; }
+        .match-info h3 { margin: 0 0 3px 0; font-size: 17px; letter-spacing: -0.5px; }
+        .match-info p { margin: 0; color: #888; font-size: 13px; font-weight: bold; }
+        .btn-ig-chico { width: 45px; height: 45px; border-radius: 50%; background: linear-gradient(45deg, #f09433, #dc2743, #bc1888); color: white; display: flex; justify-content: center; align-items: center; text-decoration: none; font-size: 20px; box-shadow: 0 4px 10px rgba(220, 39, 67, 0.4); }
+
+        /* Popup Match Mutuo (Confeti y Magia) */
+        #modal-match-mutuo { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 2000; justify-content: center; align-items: center; flex-direction: column; text-align: center; padding: 30px; animation: fadeIn 0.3s ease; }
+        .match-logo-animado { font-size: 80px; margin-bottom: 20px; animation: latido-fuego 1.5s infinite; filter: drop-shadow(0 0 20px #ff4500); z-index: 2; }
+        .match-texto-destacado { font-size: 35px; font-style: italic; font-weight: 900; background: linear-gradient(45deg, var(--tinder-rosa), var(--tinder-naranja)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 20px; filter: drop-shadow(0 0 10px rgba(236, 72, 153, 0.3)); letter-spacing: -1px; z-index: 2; }
+        .btn-ig-gigante { background: linear-gradient(45deg, #f09433, #dc2743, #bc1888); color: white; text-decoration: none; padding: 20px; border-radius: 30px; font-weight: 900; font-size: 16px; margin-top: 30px; width: 100%; box-sizing: border-box; text-transform: uppercase; letter-spacing: 1px; box-shadow: 0 10px 20px rgba(220, 39, 67, 0.4); z-index: 2; }
+        
+        .confetti { position: absolute; width: 10px; height: 10px; background-color: #f00; z-index: 1; animation: fall 3s linear forwards; opacity: 0; }
+        @keyframes fall { 0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(1.1); } to { opacity: 1; transform: scale(1); } }
+
+        /* Fotos del perfil */
+        .perfil-form { width: 100%; text-align: left; }
+        .campo-label { display: block; color: #e5e5e5; font-size: 13px; font-weight: 700; letter-spacing: .3px; margin: 0 0 8px; }
+        .campo-label .req { color: var(--tinder-rosa); }
+        .campo-label .opc { color: #666; font-weight: 400; }
+        .campo-ayuda { color: #777; font-size: 12px; margin: -2px 0 18px; line-height: 1.4; }
+        .galeria { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 8px; }
+        .galeria-slot { aspect-ratio: 3/4; border-radius: 12px; background: #151515 center/cover no-repeat; border: 1.5px dashed #333; display: flex; align-items: center; justify-content: center; color: #555; font-size: 26px; font-weight: 300; cursor: pointer; position: relative; }
+        .galeria-slot.principal { border-color: var(--tinder-rosa); }
+        .galeria-slot.lista { border-style: solid; border-color: #2a2a2a; }
+        .galeria-slot .etiqueta { position: absolute; left: 6px; bottom: 6px; background: rgba(0,0,0,.7); color: #fff; font-size: 10px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; padding: 3px 7px; border-radius: 6px; }
+        .galeria-slot .quitar { position: absolute; top: -7px; right: -7px; width: 24px; height: 24px; border-radius: 50%; border: none; background: #222; color: #fff; font-size: 12px; font-weight: 900; cursor: pointer; }
+        .galeria-slot .subiendo { font-size: 11px; color: #aaa; }
+        .error-form { display: none; background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.45); color: #fca5a5; font-size: 13px; line-height: 1.45; border-radius: 12px; padding: 12px 14px; margin: 4px 0 6px; }
+        .error-form.visible { display: block; }
+        .input-box.invalido input, .input-box.invalido select { border-color: rgba(239,68,68,.75); }
+        .perfil-form .input-box input, .perfil-form .input-box select { padding: 16px 18px 16px 48px; border-radius: 14px; font-size: 15px; }
+        .perfil-form .input-box span { top: 15px; }
+        .barras-fotos { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; gap: 5px; z-index: 5; }
+        .barras-fotos span { flex: 1; height: 4px; border-radius: 4px; background: rgba(255,255,255,0.35); }
+        .barras-fotos span.on { background: #fff; }
+        .btn-reportar { position: absolute; top: 24px; right: 14px; z-index: 6; width: 36px; height: 36px; border-radius: 50%; border: none; background: rgba(0,0,0,0.5); color: #fff; font-size: 16px; cursor: pointer; }
+
+        /* Contador de evaluaciones */
+        .contador-swipes { display: flex; justify-content: center; gap: 8px; margin: -6px 0 4px; z-index: 10; }
+        .pill { background: #161616; border: 1px solid #262626; color: #ddd; font-size: 12px; font-weight: 800; padding: 6px 12px; border-radius: 20px; display: inline-flex; align-items: center; gap: 5px; }
+        .pill.bajo { border-color: var(--tinder-naranja); color: #fff; }
+        .btn-nav { background: transparent; border: none; font-size: 22px; cursor: pointer; padding: 5px; color: #888; }
+        .btn-chico { width: 50px !important; height: 50px !important; font-size: 20px !important; color: var(--tinder-oro); border: 1px solid #333 !important; }
+        .btn-control:disabled { opacity: 0.3; }
+        .badge { position: absolute; top: -4px; right: -4px; background: var(--tinder-oro); color: #000; font-size: 11px; font-weight: 900; border-radius: 10px; padding: 1px 6px; }
+        .btn-star { position: relative; }
+        .bio-tarjeta { margin: 8px 0 0; color: #eee; font-size: 15px; font-weight: 500; text-shadow: 0 2px 5px rgba(0,0,0,0.8); line-height: 1.3; }
+        .nombre-chico { font-size: 16px; font-weight: 600; color: #ddd; letter-spacing: 0; }
+
+        /* Panel de límite alcanzado */
+        .panel-limite { position: absolute; inset: 10px 15px; border-radius: 25px; background: linear-gradient(160deg, #1a0b14, #0b0b0b); border: 1px solid #2a2a2a; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; z-index: 5; }
+        .panel-limite.visible { display: flex; }
+        .reloj { font-size: 46px; font-weight: 900; letter-spacing: 2px; margin: 10px 0 4px; font-variant-numeric: tabular-nums; }
+
+        /* Modales genéricos */
+        .modal-x { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 2500; align-items: flex-end; justify-content: center; }
+        .modal-x.visible { display: flex; }
+        .hoja { background: #121212; width: 100%; max-width: 420px; border-radius: 25px 25px 0 0; padding: 28px 24px 34px; text-align: center; border-top: 1px solid #2a2a2a; animation: subir 0.25s ease; }
+        @keyframes subir { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        .tip { display: flex; align-items: center; gap: 14px; text-align: left; margin: 14px 0; color: #ddd; font-size: 15px; }
+        .tip b { color: #fff; }
+        .tip span:first-child { font-size: 28px; width: 40px; text-align: center; }
+
+        /* Match: las dos fotos */
+        .par-fotos { display: flex; justify-content: center; margin-bottom: 25px; z-index: 2; }
+        .par-fotos img { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 4px solid #fff; background: #222; }
+        .par-fotos img + img { margin-left: -25px; }
+
+        /* Aviso flotante */
+        #toast { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); background: #fff; color: #000; font-weight: 800; font-size: 14px; padding: 12px 18px; border-radius: 30px; z-index: 3000; display: none; max-width: 85%; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+    </style>
+</head>
+<body>
+
+    <!-- PANTALLA DE ACCESO (solo con el link del mail) -->
+    <div class="pantalla active" id="pantalla-login">
+        <div class="contenido-centrado" style="text-align:center;">
+            <h1 class="titulo-seccion">MATCH <span style="color:var(--tinder-rosa)">X</span></h1>
+            <div style="font-size:60px; margin:10px 0 15px;" id="acceso-icono">🔒</div>
+            <h2 style="margin:0 0 10px; font-size:22px;" id="acceso-titulo">Match X se abre con tu link personal</h2>
+            <p class="subtitulo" style="margin-bottom:0;" id="acceso-texto">Cuando escanean tu entrada en la puerta te llega un mail con el botón <b>"Entrar a Match X"</b>. Abrilo desde ese mail.</p>
+        </div>
+    </div>
+
+    <!-- PANTALLA ONBOARDING: fotos + Instagram + interés + frase -->
+    <div class="pantalla" id="pantalla-onboarding">
+        <div class="contenido-centrado" style="justify-content:flex-start;">
+            <h1 class="titulo-seccion" style="margin-top:10px;">Tu perfil</h1>
+            <p class="subtitulo" style="margin-bottom:24px;">Completá tus datos para empezar a usar Match X.</p>
+
+            <div class="perfil-form">
+                <label class="campo-label">Fotos <span class="req">*</span></label>
+                <div class="galeria" id="galeria"></div>
+                <p class="campo-ayuda">La primera es tu foto principal y es obligatoria. Podés sumar hasta dos más.</p>
+                <input type="file" id="input-principal" accept="image/*" hidden onchange="subirFoto(this.files[0], 'principal'); this.value='';">
+                <input type="file" id="input-galeria" accept="image/*" hidden onchange="subirFoto(this.files[0], 'galeria'); this.value='';">
+
+                <label class="campo-label" for="input-ig">Usuario de Instagram <span class="req">*</span></label>
+                <div class="input-box" id="box-ig">
+                    <span>@</span>
+                    <input type="text" id="input-ig" placeholder="usuario" autocapitalize="none" autocorrect="off" oninput="this.value = this.value.replace(/[^a-zA-Z0-9._]/g, ''); limpiarError();">
+                </div>
+
+                <label class="campo-label" for="select-interes">¿A quién querés conocer? <span class="req">*</span></label>
+                <div class="input-box" id="box-interes">
+                    <span>🔥</span>
+                    <select id="select-interes" onchange="limpiarError()">
+                        <option value="" disabled selected>Seleccioná una opción</option>
+                        <option value="Mujeres">Mujeres</option>
+                        <option value="Hombres">Hombres</option>
+                        <option value="Ambos">Ambos</option>
+                    </select>
+                </div>
+
+                <label class="campo-label" for="input-bio">Frase de presentación <span class="opc">(opcional)</span></label>
+                <div class="input-box">
+                    <span>💬</span>
+                    <input type="text" id="input-bio" maxlength="80" placeholder="Algo breve sobre vos">
+                </div>
+
+                <div class="error-form" id="error-perfil"></div>
+                <button class="btn-principal" id="btn-activar" onclick="activarPerfil()">Activar perfil</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANTALLA MATCH Y SWIPE -->
+    <div class="pantalla" id="pantalla-match">
+        <div class="navbar">
+            <div class="nav-izq"><button class="btn-nav" title="Editar mi perfil" onclick="abrirPerfil()">⚙️</button></div>
+            <div class="logo-nav">MATCH X</div>
+            <div class="nav-der"><button class="btn-fuego activo" id="btn-inbox-fuego" onclick="irAMatches()">🔥</button></div>
+        </div>
+        <div class="contador-swipes">
+            <span class="pill" id="pill-swipes">⚡ —</span>
+            <button class="pill" style="cursor:pointer;" onclick="mostrarTips()">❔ Cómo funciona</button>
+        </div>
+        
+        <div class="swipe-container" id="swipe-area">
+            
+            <div class="radar-container" id="radar-vacio">
+                <div class="radar"><span style="font-size: 30px;">🪩</span></div>
+                <h3 style="margin: 0; font-weight: 800;">Buscando perfiles...</h3>
+                <p style="color:#888; font-size: 14px; margin-top: 5px;">No hay nadie nuevo por ahora.</p>
+            </div>
+
+            <div class="panel-limite" id="panel-limite">
+                <div style="font-size:54px;">⏳</div>
+                <h2 style="margin:10px 0 0; font-size:24px; font-weight:900;">Llegaste a tus <span id="txt-limite">20</span> de esta hora</h2>
+                <p style="color:#aaa; font-size:14px; margin:8px 0 0;">Se recargan solas. Mientras tanto, revisá tus matches.</p>
+                <div class="reloj" id="reloj-limite">--:--</div>
+                <p style="color:#666; font-size:12px; margin:0 0 22px;">para volver a evaluar</p>
+                <button style="background:transparent; color:#aaa; border:none; margin-top:14px; font-weight:800; cursor:pointer;" onclick="irAMatches()">Ver mis matches 🔥</button>
+            </div>
+
+            <div class="tarjeta-wrapper" id="tarjeta-2">
+                <img src="" class="foto-perfil" id="foto-2" alt="Perfil">
+                <div class="info-perfil">
+                    <h2 id="nombre-2">@usuario</h2>
+                    <p><span class="dot-online" id="status-dot-2"></span> <span id="status-txt-2">Online</span></p>
+                </div>
+            </div>
+
+            <div class="tarjeta-wrapper" id="tarjeta-1" style="display:none;">
+                <img src="" class="foto-perfil" id="foto-1" alt="Perfil">
+                <div class="barras-fotos" id="barras-1"></div>
+                <button class="btn-reportar" title="Reportar perfil" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" onclick="event.stopPropagation(); reportarActual()">⚑</button>
+                <div class="sello nope" id="sello-next">NEXT</div>
+                <div class="sello barro" id="sello-barro">BARRO</div>
+                <div class="sello super" id="sello-super">SÚPER BARRO</div>
+                <div class="info-perfil">
+                    <h2 id="nombre-1">@usuario</h2>
+                    <p class="bio-tarjeta" id="bio-1" style="display:none;"></p>
+                    <p><span class="dot-online" id="status-dot-1"></span> <span id="status-txt-1">Online</span></p>
+                </div>
+            </div>
+            
+        </div>
+
+        <div class="controles" id="botones-accion" style="display:none;">
+            <button class="btn-control btn-chico" id="btn-deshacer" title="Deshacer" onclick="deshacer()" disabled>↺</button>
+            <button class="btn-control btn-rechazo" title="Pasar" onclick="ejecutarBotonAnimacion('pass')">✕</button>
+            <button class="btn-control btn-star" id="btn-super" title="Súper Barro" onclick="ejecutarBotonAnimacion('superlike')">⭐<span class="badge" id="badge-super">1</span></button>
+            <button class="btn-control btn-corazon" title="Barro" onclick="ejecutarBotonAnimacion('like')">♥</button>
+        </div>
+    </div>
+
+    <!-- PANTALLA BANDEJA DE MATCHES -->
+    <div class="pantalla" id="pantalla-mis-matches">
+        <div class="navbar">
+            <div class="nav-izq"><button class="btn-fuego" style="font-size:24px; opacity:0.8; filter:none;" onclick="irAPantalla('pantalla-match')">◀</button></div>
+            <div class="logo-nav" style="font-size: 20px; color:white; background:none; -webkit-text-fill-color: white;">Tus Matches</div>
+            <div class="nav-der"><div style="width:40px;"></div></div>
+        </div>
+        <div id="lista-matches"></div>
+    </div>
+
+    <!-- POPUP MATCH MUTUO -->
+    <div id="modal-match-mutuo">
+        <div class="par-fotos"><img id="match-foto-yo" alt=""><img id="match-foto-otro" alt=""></div>
+        <div class="match-texto-destacado">¡ES UN MATCH!</div>
+        <p style="color: #fff; font-size: 18px; font-weight: bold; margin-bottom: 5px; z-index: 2;" id="txt-match-nombre">La onda es mutua con @usuario</p>
+        <p style="color: #ccc; font-size: 14px; margin-bottom: 30px; z-index: 2;">La noche recién empieza: escribile por Instagram o buscalo/a en la pista.</p>
+        <a id="link-instagram-popup" href="#" target="_blank" class="btn-ig-gigante">ESCRIBIRLE POR INSTAGRAM</a>
+        <button style="background:transparent; color:#888; border:none; margin-top: 25px; padding: 15px; font-size: 14px; font-weight: bold; text-transform: uppercase; z-index: 2;" onclick="cerrarModalMatch()">Seguir deslizando</button>
+    </div>
+
+    <!-- MODAL: CÓMO FUNCIONA -->
+    <div class="modal-x" id="modal-tips" onclick="if(event.target===this) cerrarTips()">
+        <div class="hoja">
+            <h2 style="margin:0 0 8px; font-size:22px;">Cómo funciona Match X</h2>
+            <div class="tip"><span>👉</span><span>Deslizá a la <b>derecha</b> o tocá ♥ para dar <b>Barro</b></span></div>
+            <div class="tip"><span>👈</span><span>Deslizá a la <b>izquierda</b> o tocá ✕ para <b>pasar</b></span></div>
+            <div class="tip"><span>⭐</span><span>Deslizá <b>hacia arriba</b> para un <b>Súper Barro</b>: aparecés primero en su radar</span></div>
+            <div class="tip"><span>👆</span><span><b>Tocá</b> los costados de la foto para ver más fotos</span></div>
+            <div class="tip"><span>↺</span><span>¿Pasaste sin querer? <b>Deshacé</b> el último en los próximos 2 minutos</span></div>
+            <div class="tip"><span>⚡</span><span>Tenés <b id="tip-limite">20</b> evaluaciones por hora. Si hay Barro de los dos lados, ¡es <b>match</b>!</span></div>
+            <button class="btn-principal" onclick="cerrarTips()">¡Entendido!</button>
+        </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+        // CONFIGURACIÓN DE SUPABASE
+        const supabaseUrl = 'https://vogizootbnhvbeugroyr.supabase.co';
+        const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZvZ2l6b290Ym5odmJldWdyb3lyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ2MzY3MTAsImV4cCI6MjA5MDIxMjcxMH0.7dNueBWtcx0nUHjligZl4hS72qqlswuYw0WYR0QeVhI';
+        const client = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        let usuarioActual = null;
+        let estadoSwipes = null;      // límites de la hora (viene de la base)
+        let relojLimite = null;
+        let ultimoPass = null;        // para "deshacer"
+
+        function toast(msg, ms = 2200) {
+            const t = document.getElementById('toast');
+            t.textContent = msg; t.style.display = 'block';
+            clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', ms);
+        }
+        const evaluacionesDisponibles = () => estadoSwipes ? estadoSwipes.restantes_hora : 1;
+
+        async function actualizarEstado() {
+            const { data } = await client.rpc('estado_swipes', { mi_id: usuarioActual.id, p_token: sesion.token });
+            if (!data) return;
+            if (data.sesion === false) return sesionCerrada();
+            estadoSwipes = data;
+            pintarEstado();
+        }
+
+        function pintarEstado() {
+            const e = estadoSwipes; if (!e) return;
+            const pill = document.getElementById('pill-swipes');
+            pill.textContent = `⚡ ${e.restantes_hora}/${e.limite} esta hora`;
+            pill.classList.toggle('bajo', e.restantes_hora <= 5);
+            document.getElementById('badge-super').textContent = e.superlikes_restantes;
+            document.getElementById('btn-super').disabled = e.superlikes_restantes <= 0;
+            document.getElementById('txt-limite').textContent = e.limite;
+            document.getElementById('tip-limite').textContent = e.limite;
+            const sinNada = evaluacionesDisponibles() <= 0;
+            document.getElementById('panel-limite').classList.toggle('visible', sinNada);
+            document.getElementById('botones-accion').style.visibility = sinNada ? 'hidden' : '';
+            if (sinNada) iniciarRelojLimite(); else clearInterval(relojLimite);
+        }
+
+        function iniciarRelojLimite() {
+            clearInterval(relojLimite);
+            const tick = () => {
+                const fin = estadoSwipes?.reset_en ? new Date(estadoSwipes.reset_en).getTime() : Date.now();
+                const seg = Math.max(0, Math.round((fin - Date.now()) / 1000));
+                document.getElementById('reloj-limite').textContent = `${String(Math.floor(seg / 60)).padStart(2, '0')}:${String(seg % 60).padStart(2, '0')}`;
+                if (seg <= 0) { clearInterval(relojLimite); actualizarEstado().then(() => { if (evaluacionesDisponibles() > 0) cargarCandidatos(); }); }
+            };
+            tick(); relojLimite = setInterval(tick, 1000);
+        }
+
+        function mostrarTips() { document.getElementById('modal-tips').classList.add('visible'); }
+        function cerrarTips() {
+            document.getElementById('modal-tips').classList.remove('visible');
+            try { localStorage.setItem('match_x_tips', '1'); } catch (e) {}
+        }
+
+        async function deshacer() {
+            hapticTap();
+            const { data: objetivo } = await client.rpc('deshacer_ultimo', { mi_id: usuarioActual.id, p_token: sesion.token });
+            document.getElementById('btn-deshacer').disabled = true;
+            if (!objetivo || !ultimoPass || ultimoPass.id !== objetivo) { ultimoPass = null; return toast('Solo se puede deshacer el último ✕ de los últimos 2 minutos'); }
+            listaCandidatos.splice(indiceActual, 0, ultimoPass);
+            ultimoPass = null;
+            await actualizarEstado();
+            prepararTarjetas();
+        }
+        let listaCandidatos = [];
+        let indiceActual = 0;
+
+        /* EFECTOS HÁPTICOS (VIBRACIÓN EN CELULAR) */
+        function hapticTap() { if(navigator.vibrate) navigator.vibrate(20); }
+        function hapticSwipe() { if(navigator.vibrate) navigator.vibrate([40]); }
+        function hapticMatch() { if(navigator.vibrate) navigator.vibrate([100, 50, 100, 50, 200]); }
+
+        function irAPantalla(id) {
+            document.querySelectorAll('.pantalla').forEach(p => p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        // Evita que un texto "malicioso" ejecute código en la página
+        const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const limpiarIG = (ig) => String(ig || '').replace('@', '').trim().toLowerCase();
+
+        // ---------- Sesión: solo con el link del mail, un celular a la vez ----------
+        let sesion = null;   // { id, token }
+        const leerSesion = () => { try { return JSON.parse(localStorage.getItem('match_x_sesion') || 'null'); } catch (e) { return null; } };
+        const guardarSesion = (x) => { try { localStorage.setItem('match_x_sesion', JSON.stringify(x)); } catch (e) {} };
+
+        function mostrarAcceso(icono, titulo, texto) {
+            document.getElementById('acceso-icono').textContent = icono;
+            document.getElementById('acceso-titulo').textContent = titulo;
+            document.getElementById('acceso-texto').innerHTML = texto;
+            irAPantalla('pantalla-login');
+        }
+
+        function sesionCerrada() {
+            try { localStorage.removeItem('match_x_sesion'); } catch (e) {}
+            sesion = null;
+            mostrarAcceso('📱', 'Tu Match X se abrió en otro celular',
+                'Solo puede estar abierto en un celular a la vez. Si sos vos, volvé a tocar el botón del mail y seguís donde estabas: tus fotos, likes y matches quedan guardados.');
+        }
+
+        window.onload = async () => {
+            const idLink = new URLSearchParams(window.location.search).get('id');
+            const guardada = leerSesion();
+            // Sacamos el código de la barra de direcciones (así no se comparte copiando la dirección)
+            if (idLink) history.replaceState(null, '', location.pathname);
+
+            if (guardada && (!idLink || idLink === guardada.id)) {
+                const { data } = await client.rpc('retomar_sesion_match', { p_id: guardada.id, p_token: guardada.token });
+                if (data && data[0]) { sesion = guardada; return entrar(data[0]); }
+            }
+            if (idLink) {
+                const { data } = await client.rpc('iniciar_sesion_match', { p_id: idLink });
+                if (data && data[0]) {
+                    sesion = { id: data[0].id, token: data[0].token };
+                    guardarSesion(sesion);
+                    return entrar(data[0]);
+                }
+                return mostrarAcceso('⌛', 'Este link ya no está disponible',
+                    'El link de Match X funciona solo durante la fiesta y las horas siguientes. Si recién entraste, esperá el mail que te llega al escanear tu entrada.');
+            }
+            if (guardada) return sesionCerrada();
+        };
+
+        function entrar(u) {
+            hapticTap();
+            usuarioActual = u;
+            if (usuarioActual.busca_match && usuarioActual.instagram && usuarioActual.selfie_url) iniciarTinder();
+            else abrirPerfil();
+        }
+
+        function abrirPerfil() {
+            if (usuarioActual.instagram) document.getElementById('input-ig').value = usuarioActual.instagram;
+            if (usuarioActual.interes_match) document.getElementById('select-interes').value = usuarioActual.interes_match;
+            if (usuarioActual.bio) document.getElementById('input-bio').value = usuarioActual.bio;
+            pintarFotosPerfil();
+            irAPantalla('pantalla-onboarding');
+        }
+
+        let subiendoTipo = null;
+        function pintarFotosPerfil() {
+            const fotos = usuarioActual.fotos || [];
+            const principal = usuarioActual.selfie_url
+                ? `<div class="galeria-slot principal lista" style="background-image:url('${esc(usuarioActual.selfie_url)}')" onclick="document.getElementById('input-principal').click()"><span class="etiqueta">Principal</span></div>`
+                : `<div class="galeria-slot principal" onclick="document.getElementById('input-principal').click()">${subiendoTipo === 'principal' ? '<span class="subiendo">Subiendo…</span>' : '＋'}<span class="etiqueta">Principal</span></div>`;
+            const extras = [0, 1].map(i => fotos[i]
+                ? `<div class="galeria-slot lista" style="background-image:url('${esc(fotos[i])}')"><button class="quitar" onclick="quitarFoto(${i})">✕</button></div>`
+                : `<div class="galeria-slot" onclick="document.getElementById('input-galeria').click()">${subiendoTipo === 'galeria' && i === fotos.length ? '<span class="subiendo">Subiendo…</span>' : '＋'}</div>`).join('');
+            document.getElementById('galeria').innerHTML = principal + extras;
+        }
+
+        function mostrarError(msg, campo) {
+            const e = document.getElementById('error-perfil');
+            e.textContent = msg; e.classList.add('visible');
+            document.querySelectorAll('.input-box.invalido').forEach(x => x.classList.remove('invalido'));
+            if (campo) document.getElementById(campo).classList.add('invalido');
+            e.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        function limpiarError() {
+            document.getElementById('error-perfil').classList.remove('visible');
+            document.querySelectorAll('.input-box.invalido').forEach(x => x.classList.remove('invalido'));
+        }
+
+        // Achica la foto en el celular antes de subirla (más rápido y liviano)
+        function achicarFoto(archivo, maxLado = 1080) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => {
+                    const k = Math.min(1, maxLado / Math.max(img.width, img.height));
+                    const c = document.createElement('canvas');
+                    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                    c.toBlob(b => b ? resolve(b) : reject(new Error('No se pudo procesar la foto')), 'image/jpeg', 0.82);
+                    URL.revokeObjectURL(img.src);
+                };
+                img.onerror = () => reject(new Error('Formato de foto no soportado'));
+                img.src = URL.createObjectURL(archivo);
+            });
+        }
+
+        async function subirFoto(archivo, tipo) {
+            if (!archivo) return;
+            hapticTap();
+            limpiarError();
+            subiendoTipo = tipo; pintarFotosPerfil();
+            try {
+                const blob = await achicarFoto(archivo);
+                const form = new FormData();
+                form.append('ticket_id', usuarioActual.id);
+                form.append('tipo', tipo);
+                form.append('token', sesion.token);
+                form.append('foto', blob, 'foto.jpg');
+                const r = await fetch(`${supabaseUrl}/functions/v1/subir-foto`, {
+                    method: 'POST', body: form,
+                    headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` },
+                });
+                const res = await r.json();
+                if (r.status === 403 && /sesi/i.test(res.error || '')) return sesionCerrada();
+                if (!r.ok) throw new Error(res.error || 'No se pudo subir la foto');
+                if (tipo === 'principal') usuarioActual.selfie_url = res.url;
+                usuarioActual.fotos = res.fotos || usuarioActual.fotos;
+            } catch (e) {
+                mostrarError('No pudimos subir la foto. Probá nuevamente con otra imagen.');
+            } finally {
+                subiendoTipo = null; pintarFotosPerfil();
+            }
+        }
+
+        async function quitarFoto(i) {
+            const url = (usuarioActual.fotos || [])[i];
+            if (!url) return;
+            const { data, error } = await client.rpc('quitar_foto', { p_ticket_id: usuarioActual.id, p_url: url, p_token: sesion.token });
+            if (!error) { usuarioActual.fotos = data || []; pintarFotosPerfil(); }
+        }
+
+        async function activarPerfil() {
+            hapticTap();
+            const ig = limpiarIG(document.getElementById('input-ig').value);
+            const interes = document.getElementById('select-interes').value;
+            if (!usuarioActual.selfie_url || !ig || !interes) {
+                const campo = !usuarioActual.selfie_url ? null : !ig ? 'box-ig' : 'box-interes';
+                const falta = [!usuarioActual.selfie_url && 'foto principal', !ig && 'usuario de Instagram', !interes && 'a quién querés conocer'].filter(Boolean).join(', ');
+                return mostrarError(`Es necesario completar los datos obligatorios: ${falta}.`, campo);
+            }
+            limpiarError();
+
+            const btn = document.getElementById('btn-activar');
+            btn.innerText = "Activando...";
+            const bio = document.getElementById('input-bio').value.trim();
+            const { error } = await client.rpc('activar_perfil_match', { p_ticket_id: usuarioActual.id, p_instagram: ig, p_interes: interes, p_bio: bio, p_token: sesion.token });
+            usuarioActual.bio = bio;
+            btn.innerText = "Activar perfil";
+
+            if (error && error.message.includes('SESION_CERRADA')) return sesionCerrada();
+            if (error) {
+                return mostrarError(error.message.includes('Instagram') ? "El usuario de Instagram ingresado no es válido."
+                           : error.message.includes('foto principal') ? "Es necesario cargar la foto principal."
+                           : "No pudimos guardar tu perfil. Revisá tu conexión e intentá nuevamente.",
+                           error.message.includes('Instagram') ? 'box-ig' : null);
+            }
+            usuarioActual.instagram = ig;
+            usuarioActual.busca_match = true;
+            iniciarTinder();
+        }
+
+        async function iniciarTinder() {
+            irAPantalla('pantalla-match');
+            await actualizarEstado();
+            cargarCandidatos();
+            let vistos = false; try { vistos = !!localStorage.getItem('match_x_tips'); } catch (e) {}
+            if (!vistos) mostrarTips();
+        }
+
+        async function cargarCandidatos() {
+            document.getElementById('radar-vacio').classList.add('visible');
+            const { data, error } = await client.rpc('obtener_candidatos', { mi_id: usuarioActual.id, p_token: sesion.token });
+            if(!error) {
+                listaCandidatos = data || [];
+                indiceActual = 0;
+                prepararTarjetas();
+            }
+        }
+
+        /* FOTOS DE LA TARJETA: selfie + fotos extra; si algo falla, iniciales */
+        let fotosTarjeta = [], idxFoto = 0;
+
+        function fotosDe(c) { return [c.selfie_url, ...(c.fotos || [])].filter(Boolean); }
+
+        function cargarImagenSegura(imgElement, url, nombre) {
+            imgElement.onerror = function () {
+                this.onerror = null;
+                this.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(nombre || 'X')}&backgroundColor=111111&textColor=ec4899&fontSize=40&fontWeight=bold`;
+            };
+            imgElement.src = url || '';
+            if (!url) imgElement.onerror();
+        }
+
+        function mostrarFoto(i) {
+            if (!fotosTarjeta.length) return;
+            idxFoto = (i + fotosTarjeta.length) % fotosTarjeta.length;
+            cargarImagenSegura(document.getElementById('foto-1'), fotosTarjeta[idxFoto], listaCandidatos[indiceActual]?.nombre);
+            document.getElementById('barras-1').innerHTML = fotosTarjeta.length > 1
+                ? fotosTarjeta.map((_, k) => `<span class="${k === idxFoto ? 'on' : ''}"></span>`).join('') : '';
+        }
+
+        async function reportarActual() {
+            const c = listaCandidatos[indiceActual];
+            if (!c) return;
+            const motivo = prompt(`¿Por qué reportás a @${limpiarIG(c.instagram)}?\n(ej: no es la persona de la foto, Instagram falso, ofensivo)`);
+            if (motivo === null) return;
+            await client.rpc('reportar_perfil', { mi_id: usuarioActual.id, objetivo_id: c.id, p_motivo: motivo, p_token: sesion.token });
+            toast('Gracias. Vamos a revisar el reporte y este perfil no volverá a aparecer.', 3000);
+            indiceActual++;
+            prepararTarjetas();
+        }
+
+        function prepararTarjetas() {
+            const t1 = document.getElementById('tarjeta-1');
+            const t2 = document.getElementById('tarjeta-2');
+            const controles = document.getElementById('botones-accion');
+            const radar = document.getElementById('radar-vacio');
+
+            t1.style.transition = 'none';
+            t1.style.transform = 'translateX(0) translateY(0) rotate(0deg)';
+            document.getElementById('sello-barro').style.opacity = 0;
+            document.getElementById('sello-next').style.opacity = 0;
+            document.getElementById('sello-super').style.opacity = 0;
+
+            if (indiceActual >= listaCandidatos.length) {
+                t1.style.display = 'none';
+                t2.style.opacity = 0;
+                controles.style.display = 'none';
+                radar.classList.add('visible');
+                document.getElementById('btn-inbox-fuego').classList.remove('activo');
+                return;
+            }
+
+            radar.classList.remove('visible');
+            controles.style.display = 'flex';
+            t1.style.display = 'flex';
+            document.getElementById('btn-inbox-fuego').classList.add('activo');
+
+            const c1 = listaCandidatos[indiceActual];
+            fotosTarjeta = fotosDe(c1);
+            mostrarFoto(0);
+            document.getElementById('nombre-1').innerHTML = `${esc(c1.nombre || '')} <span class="nombre-chico">@${esc(limpiarIG(c1.instagram))}</span>`;
+            const bio1 = document.getElementById('bio-1');
+            bio1.textContent = c1.bio || ''; bio1.style.display = c1.bio ? 'block' : 'none';
+            // Todos los perfiles que aparecen ya entraron a la fiesta (no hay estado "online" inventado)
+            document.getElementById('status-dot-1').className = 'dot-online';
+            document.getElementById('status-txt-1').textContent = c1.me_dio_super ? '⭐ Te dio SÚPER BARRO' : 'En la fiesta';
+
+            if (indiceActual + 1 < listaCandidatos.length) {
+                const c2 = listaCandidatos[indiceActual + 1];
+                cargarImagenSegura(document.getElementById('foto-2'), fotosDe(c2)[0], c2.nombre);
+                document.getElementById('nombre-2').innerHTML = `${esc(c2.nombre || '')} <span class="nombre-chico">@${esc(limpiarIG(c2.instagram))}</span>`;
+                document.getElementById('status-txt-2').textContent = c2.me_dio_super ? '⭐ Te dio SÚPER BARRO' : 'En la fiesta';
+                t2.style.opacity = 1;
+                t2.style.transform = 'scale(0.95) translateY(15px)';
+            } else {
+                t2.style.opacity = 0;
+            }
+
+            activarGestos(t1);
+        }
+
+        function activarGestos(card) {
+            let isDragging = false;
+            let startX = 0, startY = 0, currentTranslateX = 0, currentTranslateY = 0;
+            let lastTap = 0; 
+            const screenWidth = window.innerWidth;
+            const t2 = document.getElementById('tarjeta-2');
+
+            const nuevaCard = card.cloneNode(true);
+            card.parentNode.replaceChild(nuevaCard, card);
+            const activeCard = document.getElementById('tarjeta-1');
+
+            const startDrag = (x, y, isTouch, e) => {
+                // DOBLE TOQUE (DOUBLE TAP) -> DA BARRO AUTOMÁTICO
+                const currentTime = new Date().getTime();
+                const tapLength = currentTime - lastTap;
+                if (tapLength < 300 && tapLength > 0) {
+                    clearTimeout(timerToque);
+                    ejecutarBotonAnimacion('like');
+                    if (isTouch) e.preventDefault();
+                    return;
+                }
+                lastTap = currentTime;
+
+                isDragging = true; startX = x; startY = y;
+                currentTranslateX = 0; currentTranslateY = 0;
+                activeCard.style.transition = 'none';
+                t2.style.transition = 'none';
+            };
+
+            const dragMove = (x, y) => {
+                if(!isDragging) return;
+                currentTranslateX = x - startX;
+                currentTranslateY = y - startY;
+                const rotate = currentTranslateX * 0.05;
+                
+                activeCard.style.transform = `translate(${currentTranslateX}px, ${currentTranslateY}px) rotate(${rotate}deg)`;
+                
+                const opacityX = Math.min(Math.abs(currentTranslateX) / (screenWidth / 3), 1);
+                const opacityY = Math.min(Math.abs(currentTranslateY) / (screenWidth / 3), 1);
+
+                if (currentTranslateY < -100 && Math.abs(currentTranslateX) < 100) {
+                    document.getElementById('sello-super').style.opacity = opacityY;
+                    document.getElementById('sello-barro').style.opacity = 0;
+                    document.getElementById('sello-next').style.opacity = 0;
+                } else if (currentTranslateX > 0) {
+                    document.getElementById('sello-barro').style.opacity = opacityX;
+                    document.getElementById('sello-next').style.opacity = 0;
+                    document.getElementById('sello-super').style.opacity = 0;
+                } else {
+                    document.getElementById('sello-next').style.opacity = opacityX;
+                    document.getElementById('sello-barro').style.opacity = 0;
+                    document.getElementById('sello-super').style.opacity = 0;
+                }
+
+                const scale = 0.95 + (Math.max(opacityX, opacityY) * 0.05);
+                const translateY = 15 - (Math.max(opacityX, opacityY) * 15);
+                if(t2.style.opacity > 0) t2.style.transform = `scale(${scale}) translateY(${translateY}px)`;
+            };
+
+            let timerToque = null;
+            const endDrag = () => {
+                if(!isDragging) return;
+                isDragging = false;
+                // Toque corto (sin arrastrar): lado derecho = foto siguiente, izquierdo = anterior
+                if (Math.abs(currentTranslateX) < 6 && Math.abs(currentTranslateY) < 6) {
+                    const rect = activeCard.getBoundingClientRect();
+                    const derecha = startX > rect.left + rect.width / 2;
+                    clearTimeout(timerToque);
+                    timerToque = setTimeout(() => { if (Date.now() - lastTap >= 280) mostrarFoto(idxFoto + (derecha ? 1 : -1)); }, 300);
+                }
+                const releaseThresholdX = screenWidth * 0.3;
+                const releaseThresholdY = -150; 
+                
+                activeCard.style.transition = 'transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1)';
+                t2.style.transition = 'transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1)';
+
+                if (currentTranslateY < releaseThresholdY && Math.abs(currentTranslateX) < releaseThresholdX) {
+                    ejecutarDecision('superlike', 0, -1000);
+                } else if (currentTranslateX > releaseThresholdX) {
+                    ejecutarDecision('like', screenWidth * 1.5, 0);
+                } else if (currentTranslateX < -releaseThresholdX) {
+                    ejecutarDecision('pass', -screenWidth * 1.5, 0);
+                } else {
+                    activeCard.style.transform = 'translate(0, 0) rotate(0deg)';
+                    document.getElementById('sello-barro').style.opacity = 0;
+                    document.getElementById('sello-next').style.opacity = 0;
+                    document.getElementById('sello-super').style.opacity = 0;
+                    if(t2.style.opacity > 0) t2.style.transform = 'scale(0.95) translateY(15px)';
+                }
+            };
+
+            activeCard.addEventListener('touchstart', e => startDrag(e.touches[0].clientX, e.touches[0].clientY, true, e));
+            activeCard.addEventListener('touchmove', e => dragMove(e.touches[0].clientX, e.touches[0].clientY));
+            activeCard.addEventListener('touchend', endDrag);
+            activeCard.addEventListener('mousedown', e => startDrag(e.clientX, e.clientY, false, e));
+            activeCard.addEventListener('mousemove', e => dragMove(e.clientX, e.clientY));
+            window.addEventListener('mouseup', endDrag);
+        }
+
+        // Antes de animar: ¿le quedan evaluaciones / súper barros?
+        function puedeEvaluar(accion) {
+            if (evaluacionesDisponibles() <= 0) { pintarEstado(); return false; }
+            if (accion === 'superlike' && estadoSwipes && estadoSwipes.superlikes_restantes <= 0) {
+                toast('⭐ Ya usaste tu Súper Barro de esta hora'); return false;
+            }
+            return true;
+        }
+
+        function ejecutarBotonAnimacion(accion) {
+            if (!listaCandidatos[indiceActual] || !puedeEvaluar(accion)) return;
+            hapticTap();
+            const activeCard = document.getElementById('tarjeta-1');
+            const screenWidth = window.innerWidth;
+            activeCard.style.transition = 'transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1)';
+            
+            if (accion === 'superlike') {
+                activeCard.style.transform = `translateY(-1000px) rotate(0deg)`;
+                document.getElementById('sello-super').style.opacity = 1;
+            } else if (accion === 'like') {
+                activeCard.style.transform = `translateX(${screenWidth}px) rotate(30deg)`;
+                document.getElementById('sello-barro').style.opacity = 1;
+            } else {
+                activeCard.style.transform = `translateX(-${screenWidth}px) rotate(-30deg)`;
+                document.getElementById('sello-next').style.opacity = 1;
+            }
+            setTimeout(() => procesarCruce(accion), 350);
+        }
+
+        function ejecutarDecision(accion, translateX, translateY) {
+            if (!puedeEvaluar(accion)) { prepararTarjetas(); return; }
+            hapticSwipe();
+            document.getElementById('tarjeta-1').style.transform = `translate(${translateX}px, ${translateY}px) rotate(${translateX * 0.05}deg)`;
+            setTimeout(() => procesarCruce(accion), 350);
+        }
+
+        async function procesarCruce(accion) {
+            const candidato = listaCandidatos[indiceActual];
+            if (!candidato) return;
+            const { data: r, error } = await client.rpc('registrar_interaccion', { mi_id: usuarioActual.id, objetivo_id: candidato.id, tipo_accion: accion, p_token: sesion.token });
+            if (error || !r) { toast('Sin conexión, probá de nuevo'); prepararTarjetas(); return; }
+            if (!r.ok && r.motivo === 'sesion') return sesionCerrada();
+            if (!r.ok && r.motivo !== 'repetido') {
+                if (r.motivo === 'sin_superlikes') toast('⭐ Ya usaste tu Súper Barro de esta hora');
+                await actualizarEstado();
+                prepararTarjetas();   // la tarjeta vuelve: no se gastó nada
+                return;
+            }
+            ultimoPass = accion === 'pass' ? candidato : null;
+            document.getElementById('btn-deshacer').disabled = !ultimoPass;
+            if (r.match) dispararPantallaMatch(candidato);
+            indiceActual++;
+            await actualizarEstado();
+            if (indiceActual >= listaCandidatos.length && evaluacionesDisponibles() > 0) { cargarCandidatos(); return; }
+            prepararTarjetas();
+        }
+
+        /* EFECTO LLUVIA DE CONFETI */
+        function crearConfeti() {
+            const colores = ['#ec4899', '#f43f5e', '#fbbf24', '#ffffff'];
+            for(let i=0; i<50; i++) {
+                let confeti = document.createElement('div');
+                confeti.className = 'confetti';
+                confeti.style.left = Math.random() * 100 + 'vw';
+                confeti.style.backgroundColor = colores[Math.floor(Math.random() * colores.length)];
+                confeti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                confeti.style.animationDelay = (Math.random() * 0.5) + 's';
+                document.getElementById('modal-match-mutuo').appendChild(confeti);
+                setTimeout(() => confeti.remove(), 4000);
+            }
+        }
+
+        function dispararPantallaMatch(candidato) {
+            hapticMatch();
+            document.getElementById('txt-match-nombre').innerText = `A vos y a ${candidato.nombre || '@' + limpiarIG(candidato.instagram)} se gustaron`;
+            cargarImagenSegura(document.getElementById('match-foto-yo'), usuarioActual.selfie_url, usuarioActual.nombre);
+            cargarImagenSegura(document.getElementById('match-foto-otro'), fotosDe(candidato)[0], candidato.nombre);
+            document.getElementById('link-instagram-popup').href = `https://instagram.com/${encodeURIComponent(limpiarIG(candidato.instagram))}`;
+            document.getElementById('modal-match-mutuo').style.display = 'flex';
+            crearConfeti();
+        }
+
+        function cerrarModalMatch() { document.getElementById('modal-match-mutuo').style.display = 'none'; }
+
+        async function irAMatches() {
+            hapticTap();
+            irAPantalla('pantalla-mis-matches');
+            const lista = document.getElementById('lista-matches');
+            lista.innerHTML = "<p style='text-align: center; color: #888; margin-top:50px;'>Cargando chats...</p>";
+
+            const { data: matches, error } = await client.rpc('obtener_mis_matches', { mi_id: usuarioActual.id, p_token: sesion.token });
+
+            if (error) { lista.innerHTML = "<p style='text-align: center; color:#888;'>Error de conexión. Probá de nuevo.</p>"; return; }
+
+            if (!matches || matches.length === 0) {
+                lista.innerHTML = `
+                    <div style="text-align:center; margin-top:50px;">
+                        <div class="radar" style="margin: 0 auto; background:#333; margin-bottom:20px;"></div>
+                        <h3 style="color:#fff;">Tu bandeja está vacía</h3>
+                        <p style="color:#888;">Seguí dando BARRO para conocer gente.</p>
+                        <button class="btn-principal" style="width:200px; margin-top:20px; font-size:14px; padding:15px;" onclick="irAPantalla('pantalla-match')">VOLVER AL RADAR</button>
+                    </div>`;
+                return;
+            }
+
+            lista.innerHTML = matches.map(m => {
+                const ig = limpiarIG(m.instagram);
+                const igUrl = encodeURIComponent(ig);
+                const fotoUrl = m.selfie_url || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(m.nombre || ig)}&backgroundColor=111111&textColor=ec4899`;
+                const avatarPremium = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(m.nombre || ig)}&backgroundColor=111111&textColor=ec4899`;
+                return `
+                    <div class="${m.es_super ? 'match-item super-match' : 'match-item'}">
+                        <img src="${fotoUrl}" data-fallback="${avatarPremium}" onerror="this.onerror=null; this.src=this.dataset.fallback;" class="match-avatar" alt="${esc(m.nombre)}">
+                        <div class="match-info">
+                            <h3 style="${m.es_super ? 'color: var(--tinder-oro);' : ''}">@${esc(ig)} ${m.es_super ? '⭐' : ''}</h3>
+                            <p>${esc(m.nombre)}</p>
+                        </div>
+                        <a href="https://instagram.com/${igUrl}" target="_blank" rel="noopener" class="btn-ig-chico">💬</a>
+                    </div>`;
+            }).join('');
+        }
+    </script>
+</body>
+</html>
+re, .radar::after { content: ''; position: absolute; width: 100%; height: 100%; border-radius: 50%; border: 2px solid var(--tinder-rosa); animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite; }
         .radar::after { animation-delay: 1s; }
         @keyframes ping { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(3); opacity: 0; } }
 
